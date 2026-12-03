@@ -1,0 +1,18 @@
+import UIKit
+import WebKit
+import SDWebImageWebPCoder
+import SDWebImage
+@main final class App: UIResponder, UIApplicationDelegate {
+ var window: UIWindow?
+ func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey:Any]?) -> Bool {
+  SDImageCodersManager.shared.addCoder(SDImageWebPCoder.shared)
+  let w = UIWindow(frame: UIScreen.main.bounds); w.rootViewController = Editor(); w.makeKeyAndVisible(); window=w; return true
+ }
+}
+final class Editor: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
+ var web: WKWebView!
+ override func viewDidLoad(){super.viewDidLoad();view.backgroundColor = .black;let cfg=WKWebViewConfiguration();cfg.userContentController.add(self,name:"nutech");web=WKWebView(frame:.zero,configuration:cfg);web.navigationDelegate=self;web.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(web);NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor),web.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.bottomAnchor),web.leadingAnchor.constraint(equalTo:view.leadingAnchor),web.trailingAnchor.constraint(equalTo:view.trailingAnchor)]);if let u=Bundle.main.url(forResource:"index",withExtension:"html"){web.loadFileURL(u,allowingReadAccessTo:u.deletingLastPathComponent())}}
+ func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy)->Void){decisionHandler(navigationAction.request.url?.isFileURL == true ? .allow : .cancel)}
+ func status(_ s:String){if let data=try? JSONEncoder().encode(s),let js=String(data:data,encoding:.utf8){web.evaluateJavaScript("nativeStatus(\(js))",completionHandler:nil)}}
+ func userContentController(_ userContentController: WKUserContentController,didReceive message: WKScriptMessage){guard let body=message.body as? [String:Any],body["action"] as? String == "install",let items=body["data"] as? [String],(3...30).contains(items.count) else{return};guard let url=URL(string:"whatsapp://stickerPack"),UIApplication.shared.canOpenURL(url) else{status("WhatsApp não encontrado.");return};var stickers=[[String:Any]]();var tray:Data?;for item in items {guard let b64=item.split(separator:",",maxSplits:1).last,let data=Data(base64Encoded:String(b64)),let image=SDImageCodersManager.shared.decodedImage(with:data,options:nil),image.cgImage?.width==512,image.cgImage?.height==512 else{status("Imagem inválida");return};var encoded:Data?;for q in stride(from:0.95,through:0.05,by:-0.1){if let d=SDImageWebPCoder.shared.encodedData(with:image,format:.webP,options:[.encodeCompressionQuality:q]),d.count<=102400{encoded=d;break}};guard let e=encoded else{status("Figurinha excede 100 KB");return};stickers.append(["image_data":e.base64EncodedString(),"emojis":["😀"]]);if tray==nil{let f=UIGraphicsImageRendererFormat();f.scale=1;f.opaque=false;tray=UIGraphicsImageRenderer(size:CGSize(width:96,height:96),format:f).pngData{_ in image.draw(in:CGRect(x:0,y:0,width:96,height:96))}}};guard let t=tray,t.count<=51200,let json=try? JSONSerialization.data(withJSONObject:["identifier":"nutech_"+UUID().uuidString,"name":"Nutech Stickers","publisher":"Nutech Creative","tray_image":t.base64EncodedString(),"stickers":stickers,"animated_sticker_pack":false]) else{status("Erro ao criar pacote");return};UIPasteboard.general.setItems([["net.whatsapp.third-party.sticker-pack":json]],options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(60)]);UIApplication.shared.open(url,options:[:]){ok in self.status(ok ? "Confirme o pacote no WhatsApp." : "Não foi possível abrir o WhatsApp.")}}
+}

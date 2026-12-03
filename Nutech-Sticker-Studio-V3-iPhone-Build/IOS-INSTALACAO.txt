@@ -1,0 +1,6 @@
+1. Extraia este ZIP. Publique o conteúdo na raiz de um repositório GitHub, incluindo a pasta oculta .github. Não publique senhas ou credenciais.
+2. Actions > iPhone IPA > Run workflow. Baixe o artefato após sucesso e extraia o IPA.
+3. Instale Sideloadly no Windows (https://sideloadly.io/). Conecte o iPhone via USB e confie no computador. Use seu Apple ID apenas no instalador local. Assine e instale o IPA.
+4. No iOS 16, habilite Modo de Desenvolvedor em Ajustes > Privacidade e Segurança se solicitado. Confie no perfil em Ajustes > Geral > VPN e Gerenciamento de Dispositivo se solicitado.
+5. Abra o app instalado (não o site), crie três figurinhas diferentes e tente importar para WhatsApp.
+Assinatura gratuita normalmente expira em 7 dias. Compilação e importação ainda não testadas. Áudio não integrado.

@@ -1,0 +1,30 @@
+name: NutechSticker
+options:
+  deploymentTarget:
+    iOS: '15.0'
+packages:
+  SDWebImageWebPCoder:
+    url: https://github.com/SDWebImage/SDWebImageWebPCoder.git
+    from: 0.14.6
+targets:
+  NutechSticker:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: Resources
+        buildPhase: resources
+    dependencies:
+      - package: SDWebImageWebPCoder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: br.nutech.sticker
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1'
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Nutech Sticker Studio
+        UILaunchScreen: {}
+        LSApplicationQueriesSchemes: [whatsapp]
+        NSPhotoLibraryUsageDescription: Importar imagens para criar figurinhas.

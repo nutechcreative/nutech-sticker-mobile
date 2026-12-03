@@ -1,0 +1,2 @@
+plugins { id 'com.android.application' }
+android { namespace 'br.nutech.sticker'; compileSdk 35; defaultConfig { applicationId 'br.nutech.sticker'; minSdk 23; targetSdk 35; versionCode 2; versionName '2.0' } }

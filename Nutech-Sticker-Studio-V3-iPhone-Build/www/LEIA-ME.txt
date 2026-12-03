@@ -1,0 +1,5 @@
+Nutech Sticker Studio Mobile V1.0 — beta PWA
+Publique os arquivos na raiz de um projeto Cloudflare Pages (upload direto), via HTTPS.
+Android: Chrome > menu > instalar/adicionar à tela inicial.
+iPhone: Safari > Compartilhar > Adicionar à Tela de Início.
+O editor roda localmente; biblioteca fica no navegador. Exporta WebP quando suportado, PNG caso contrário. A integração nativa de pacotes WhatsApp e figurinhas sonoras/animadas não está implementada. Vídeos são importados como frame estático. A remoção de fundo é por cor, não IA; mover/rotacionar/redimensionar restaura a imagem original, então faça a borracha por último. O áudio é exportado separadamente como WAV. Nenhum APK/IPA foi compilado. Testes em aparelhos reais pendentes.

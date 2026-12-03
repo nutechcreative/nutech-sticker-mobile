@@ -1,0 +1,6 @@
+NUTECH STICKER STUDIO V2 — PROTÓTIPO NATIVO (código fonte)
+Android: abra android/ no Android Studio com JDK 17, SDK 35 e Gradle 8.9. Build > Build APK(s). Alternativamente envie todo o conteúdo (incluindo .github) a um repositório GitHub e execute Actions > Android APK; baixe o artefato e extraia o APK debug.
+iPhone: em um Mac com Xcode e XcodeGen, execute cd ios && xcodegen generate; abra NutechSticker.xcodeproj, resolva os pacotes Swift, configure Signing & Capabilities com sua conta Apple, selecione um iPhone e execute. iOS alvo 15.0+. Assinatura e distribuição dependem da Apple.
+Uso: importe imagem, edite, toque Adicionar ao pacote. Repita com 3 a 30 imagens diferentes e toque Adicionar pacote ao WhatsApp. Confirme no WhatsApp. Cada importação cria um identificador novo. Não envia documentos.
+Limites: só pacotes estáticos neste protótipo. GIF/vídeo vira frame estático; áudio separado, não integrado. Editor preservado da V1; exportação WAV e biblioteca originais ainda não validadas nas WebViews. Não há APK/IPA compilado neste ZIP. Integração não testada em aparelho. 
+Referência: https://github.com/WhatsApp/stickers
