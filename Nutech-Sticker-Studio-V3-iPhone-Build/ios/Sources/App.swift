@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import UniformTypeIdentifiers
 import AVFoundation
+import PhotosUI
 import ImageIO
 import SDWebImageWebPCoder
 import SDWebImage
@@ -12,13 +13,44 @@ import SDWebImage
   let w = UIWindow(frame: UIScreen.main.bounds); w.rootViewController = Editor(); w.makeKeyAndVisible(); window=w; return true
  }
 }
-final class Editor: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, UIDocumentPickerDelegate {
+final class Editor: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, UIDocumentPickerDelegate, PHPickerViewControllerDelegate {
  var web: WKWebView!
  var pickingMotion=false
  var motionStart=0.0
  var motionLength=3.0
  var motionSpeed=1.0
- func chooseMotion(_ p:[String:Any]){motionStart=max(0,p["start"] as? Double ?? 0);motionLength=min(6,max(0.5,p["length"] as? Double ?? 3));motionSpeed=min(2,max(0.5,p["speed"] as? Double ?? 1));pickingMotion=true;let picker=UIDocumentPickerViewController(forOpeningContentTypes:[.gif,.movie],asCopy:true);picker.delegate=self;picker.allowsMultipleSelection=false;present(picker,animated:true)}
+ func chooseMotion(_ p:[String:Any]){motionStart=max(0,p["start"] as? Double ?? 0);motionLength=min(6,max(0.5,p["length"] as? Double ?? 3));motionSpeed=min(2,max(0.5,p["speed"] as? Double ?? 1));let sheet=UIAlertController(title:"Importar GIF ou vídeo",message:"Escolha a origem do arquivo.",preferredStyle:.actionSheet);sheet.addAction(UIAlertAction(title:"Galeria (Fotos)",style:.default){_ in self.openMotionGallery()});sheet.addAction(UIAlertAction(title:"Arquivos",style:.default){_ in self.openMotionFiles()});sheet.addAction(UIAlertAction(title:"Cancelar",style:.cancel));if let pop=sheet.popoverPresentationController{pop.sourceView=view;pop.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1);pop.permittedArrowDirections=[]};present(sheet,animated:true)}
+ func openMotionFiles(){
+  pickingMotion=true
+  let picker=UIDocumentPickerViewController(forOpeningContentTypes:[.gif,.movie],asCopy:true)
+  picker.delegate=self;picker.allowsMultipleSelection=false;present(picker,animated:true)
+ }
+ func openMotionGallery(){
+  var config=PHPickerConfiguration()
+  config.filter = .any(of:[.videos,.images])
+  config.selectionLimit=1
+  config.preferredAssetRepresentationMode = .current
+  let picker=PHPickerViewController(configuration:config)
+  picker.delegate=self
+  present(picker,animated:true)
+ }
+ func picker(_ picker:PHPickerViewController,didFinishPicking results:[PHPickerResult]){
+  picker.dismiss(animated:true)
+  guard let provider=results.first?.itemProvider else{status("Importação cancelada.");return}
+  let ids=provider.registeredTypeIdentifiers
+  let type=ids.first{UTType($0)?.conforms(to:.gif)==true} ?? ids.first{UTType($0)?.conforms(to:.movie)==true}
+  guard let type=type else{status("Selecione um GIF animado ou vídeo original. Para fotos, use Importar imagem.");return}
+  status("Carregando mídia da galeria…")
+  provider.loadFileRepresentation(forTypeIdentifier:type){url,error in
+   guard let url=url else{DispatchQueue.main.async{self.status("Não foi possível carregar a mídia da galeria.")};return}
+   let ext=UTType(type)?.preferredFilenameExtension ?? (url.pathExtension.isEmpty ? "mov":url.pathExtension)
+   let temp=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(ext)
+   do{
+    try FileManager.default.copyItem(at:url,to:temp)
+    DispatchQueue.main.async{self.convertMotion(temp);try? FileManager.default.removeItem(at:temp)}
+   }catch{DispatchQueue.main.async{self.status("Falha ao copiar mídia da galeria.")}}
+  }
+ }
  func sendMotion(_ data:Data){let encoded=data.base64EncodedString();web.evaluateJavaScript("window.nativeMotion('\(encoded)')",completionHandler:nil)}
  func chooseAudio(){pickingMotion=false;let picker=UIDocumentPickerViewController(forOpeningContentTypes:[.audio],asCopy:true);picker.delegate=self;picker.allowsMultipleSelection=false;present(picker,animated:true)}
  func documentPicker(_ controller: UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]){guard let u=urls.first else{return};if pickingMotion {pickingMotion=false;convertMotion(u);return};let access=u.startAccessingSecurityScopedResource();defer{if access{u.stopAccessingSecurityScopedResource()}};do{let attrs=try FileManager.default.attributesOfItem(atPath:u.path);guard ((attrs[.size] as? NSNumber)?.intValue ?? Int.max) <= 20000000 else{status("Áudio maior que 20 MB.");return};let d=try Data(contentsOf:u);let mime=UTType(filenameExtension:u.pathExtension)?.preferredMIMEType ?? "audio/mpeg";let payload=["name":u.lastPathComponent,"mime":mime,"base64":d.base64EncodedString()];let j=try JSONSerialization.data(withJSONObject:payload);if let js=String(data:j,encoding:.utf8){web.evaluateJavaScript("window.nativeAudio(\(js))",completionHandler:nil)}}catch{status("Não foi possível importar o áudio.")}}
