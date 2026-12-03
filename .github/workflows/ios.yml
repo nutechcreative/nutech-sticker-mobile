@@ -1,0 +1,35 @@
+name: iPhone IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'Nutech-Sticker-Studio-V3-iPhone-Build/ios/**'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: Nutech-Sticker-Studio-V3-iPhone-Build/ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild -project NutechSticker.xcodeproj -scheme NutechSticker -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NutechSticker.app Payload/
+          zip -qry NutechSticker.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NutechSticker-iPhone
+          path: Nutech-Sticker-Studio-V3-iPhone-Build/ios/NutechSticker.ipa
+          if-no-files-found: error
